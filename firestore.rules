@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validLookup(key) {
+      return signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && (
+          ('email' in request.auth.token
+            && request.auth.token.email_verified == true
+            && key == 'email:' + request.auth.token.email.lower())
+          ||
+          ('phone_number' in request.auth.token
+            && key == 'phone:' + request.auth.token.phone_number)
+        );
+    }
+
+    // ملف المستخدم: لصاحبه فقط
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100;
+    }
+
+    // البحث عن مستخدم بالبريد/الجوال: جلب مباشر بالمفتاح فقط (لا سرد ولا تعداد)
+    match /lookup/{key} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if validLookup(key);
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && validLookup(key);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /conversations/{cid} {
+      allow get: if signedIn()
+        && (resource == null || request.auth.uid in resource.data.members);
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && cid == request.resource.data.members[0] + '_' + request.resource.data.members[1];
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['lastMessage', 'lastSender', 'updatedAt']);
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+
+      match /messages/{mid} {
+        allow read, delete: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(cid)).data.members;
+        allow create: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(cid)).data.members
+          && request.resource.data.keys().hasOnly(['senderId', 'body', 'ts'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 4000
+          && request.resource.data.ts == request.time;
+      }
+    }
+  }
+}

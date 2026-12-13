@@ -14,15 +14,15 @@
       },
       "oauth_client": [
         {
-          "client_id": "895854655235-c165ic8eat0kqor749q3cppjctefacti.apps.googleusercontent.com",
+          "client_id": "895854655235-i3envd3apvd9f1f0ib4ftshr0gatukjo.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "space.manus.yemenplus.t004373909905805",
-            "certificate_hash": "351aae63c5c379a44d6153a7c542631b39b3311f"
+            "certificate_hash": "9b14350cf59dad51899964864435223b93d7ae37"
           }
         },
         {
-          "client_id": "895854655235-g37tne660skhp85cg5k4b7rukkf846ct.apps.googleusercontent.com",
+          "client_id": "895854655235-nf1c72qndkrd4k7vh0oa2d444on1lgos.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
